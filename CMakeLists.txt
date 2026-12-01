@@ -147,6 +147,8 @@ if(APPCUI_ENABLE_TESTS)
         add_subdirectory(Tests/Themes)
         # the Grid control: sorting keeps the cells of a row together (ctest -R Grid)
         add_subdirectory(Tests/Grid)
+        # Utils::String set / add functions (ctest -R Strings)
+        add_subdirectory(Tests/Strings)
     endif()
 endif()
 

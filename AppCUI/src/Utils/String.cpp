@@ -570,8 +570,8 @@ bool String::SetChars(char ch, uint32 count)
     CHECK(ch, false, "NULL character can not be added !");
     CHECK(count, false, "'count' should be bigger than 0");
     VALIDATE_ALLOCATED_SPACE(count + 1, false);
-    char* p = this->Text;
-    this->Size += count;
+    char* p    = this->Text;
+    this->Size = count; // replaces the content (it was "+= count": the old text stayed after the new characters)
     while (count)
     {
         *p = ch;
