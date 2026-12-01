@@ -1627,11 +1627,18 @@ void PropertyListContext::SaveSerializableFields()
               },
               value);
     }
-    const auto configPath = OS::GetCurrentApplicationPath().replace_extension("ini");
-    if (!ini->Save(configPath))
+    // the settings file of the application (SaveAppSettings also hands it to the host page of the web version), then
+    // a confirmation: nothing else on the screen changes when the values are saved
+    if (!Application::SaveAppSettings())
     {
         Dialogs::MessageBox::ShowError("Error", "Failed to save settings to file!");
+        return;
     }
+    const auto fileName = Application::GetAppSettingsFile().filename().u8string();
+    const std::string fileNameUtf8(reinterpret_cast<const char*>(fileName.data()), fileName.size());
+    LocalString<256> message;
+    message.SetFormat("The settings were saved to %s.", fileNameUtf8.c_str());
+    Dialogs::MessageBox::ShowNotification("Settings", message);
 }
 void PropertyListCallbacksInjector::OnComboBoxCurrentItemChanged(Reference<Controls::ComboBox> cbox)
 {
