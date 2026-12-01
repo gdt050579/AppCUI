@@ -199,8 +199,11 @@ namespace
         (void) app;
         auto folder = ThemesFolderOf(colors);
         std::error_code ec;
-        if (folder.empty() || (!std::filesystem::is_directory(folder, ec) &&
-                               !std::filesystem::create_directories(folder, ec)))
+        // the result of create_directories is not used: the themes folder ends with a separator, and the MSVC library
+        // creates "...\Themes\" but returns false for it. What matters is that the folder exists afterwards.
+        if (!folder.empty() && !std::filesystem::is_directory(folder, ec))
+            std::filesystem::create_directories(folder, ec);
+        if (folder.empty() || !std::filesystem::is_directory(folder, ec))
         {
             Dialogs::MessageBox::ShowError("Theme", "Fail to create the themes folder !");
             return false;
@@ -308,10 +311,28 @@ void Internal::Themes::ResetCustomColors(Application::Config& config, Applicatio
 {
     if (!app)
         return;
+    // a category nobody registered comes from the previous theme file / settings section: it does not belong to the
+    // new theme (an application that registers it later would otherwise keep the colors of the previous theme)
+    for (auto it = config.CustomColors.begin(); it != config.CustomColors.end();)
+    {
+        if (app->customColorDefaults.contains(it->first))
+            ++it;
+        else
+            it = config.CustomColors.erase(it);
+    }
     for (const auto& [categoryName, defaults] : app->customColorDefaults)
     {
         auto& category = config.CustomColors[categoryName]; // keeps the preview interface of the category
         for (const auto& [colorName, color] : defaults)
+            category.data[colorName] = color;
+        // the values given for this built-in theme
+        const auto themes = app->customColorThemeDefaults.find(categoryName);
+        if (themes == app->customColorThemeDefaults.end())
+            continue;
+        const auto forTheme = themes->second.find(config.Theme);
+        if (forTheme == themes->second.end())
+            continue;
+        for (const auto& [colorName, color] : forTheme->second)
             category.data[colorName] = color;
     }
 }

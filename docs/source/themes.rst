@@ -57,8 +57,9 @@ Switching themes
    auto name = Application::GetCurrentThemeName();          // "Ocean", "MyColors", ...
 
 Every switch notifies the listeners registered with ``Dialogs::ThemeEditor::RegisterOnThemeChangeCallback``. The colors
-registered with ``Dialogs::ThemeEditor::RegisterCustomColors`` return to their registered values first (the built-in
-themes do not define custom colors); a ``.theme`` file may then change them.
+registered with ``Dialogs::ThemeEditor::RegisterCustomColors`` return to their registered values first (or to the
+values given for the new built-in theme with ``RegisterCustomColorsForTheme``, see `Custom colors`_); a ``.theme`` file
+may then change them. Custom color categories that nobody registered (left by the previous theme file) are removed.
 
 The theme registry
 ------------------
@@ -176,3 +177,27 @@ read the new values (``config.CustomColors``) after every theme switch: preview 
 A theme that saves only some colors of a category (for example a ``.theme`` written before a color was registered)
 changes only those: the other colors of the category keep their values, so a listener can always read every name it
 registered.
+
+The registered values are used by every built-in theme. Colors made for dark windows are often unreadable on the light
+windows of ``ThemeType::Light`` (and a monochrome theme such as ``RetroGreen`` may want its own shades), so a built-in
+theme can get its own values for some colors of a category:
+
+.. code-block:: c++
+
+   Dialogs::ThemeEditor::RegisterCustomColors("MyColors", { { "Keyword", CustomColor(ColorPair{ Color::Yellow, Color::Transparent }) },
+                                                            { "Comment", CustomColor(ColorPair{ Color::Silver, Color::Transparent }) } },
+                                              previewInterface);
+   Dialogs::ThemeEditor::RegisterCustomColorsForTheme("MyColors", ThemeType::Light,
+                                                      { { "Keyword", CustomColor(ColorPair{ Color::DarkBlue, Color::Transparent }) },
+                                                        { "Comment", CustomColor(ColorPair{ Color::Gray, Color::Transparent }) } });
+
+Switching to ``Light`` then gives these values; every other built-in theme gives the registered ones. A ``Light.theme``
+file (see `The theme registry`_) is still applied over them. The theme editor shows the values of the theme it starts
+from, so they can be edited and saved like any other color. A name must be registered before it gets a value for a
+theme. When the current theme is the one named (and was not edited), it is built again at once, the way a switch to it
+builds it, and the theme listeners are notified if a color changed. Register the categories at start-up, before the
+user can edit or keep a theme: a theme saved before a category is registered does not contain it.
+
+A category that nobody registered (for example a category of a ``.theme`` file loaded before the application registered
+it) is removed when another theme is applied, so an application that registers it later does not keep the colors of
+the previous theme.
