@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Themes &mdash; AppCUI 1.259.0</title>
+  <title>Themes &mdash; AppCUI 1.260.0</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/custom.css?v=b56a3a6a" />
@@ -14,7 +14,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=14ddb241"></script>
+      <script src="_static/documentation_options.js?v=6a0ae27c"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
@@ -150,6 +150,12 @@ the focused window border is yellow</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">RetroGreen</span></code></p></td>
 <td><p>monochrome green terminal: green on black, highlights in inverse video</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Amethyst</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Amethyst</span></code></p></td>
+<td><p>dark purple, made for reading code for hours: black windows (the widest choice of readable text colors) in
+purple surroundings - purple desktop, menus, headers, buttons, frames and cursor - with cyan / yellow for hover
+and selection</p></td>
+</tr>
 </tbody>
 </table>
 <p>New themes are only appended to <code class="docutils literal notranslate"><span class="pre">ThemeType</span></code>, so the value of an existing theme never changes. The colors of the
@@ -165,8 +171,9 @@ use the Campbell palette, ncurses the xterm one): two roles shown next to each o
 </pre></div>
 </div>
 <p>Every switch notifies the listeners registered with <code class="docutils literal notranslate"><span class="pre">Dialogs::ThemeEditor::RegisterOnThemeChangeCallback</span></code>. The colors
-registered with <code class="docutils literal notranslate"><span class="pre">Dialogs::ThemeEditor::RegisterCustomColors</span></code> return to their registered values first (the built-in
-themes do not define custom colors); a <code class="docutils literal notranslate"><span class="pre">.theme</span></code> file may then change them.</p>
+registered with <code class="docutils literal notranslate"><span class="pre">Dialogs::ThemeEditor::RegisterCustomColors</span></code> return to their registered values first (or to the
+values given for the new built-in theme with <code class="docutils literal notranslate"><span class="pre">RegisterCustomColorsForTheme</span></code>, see <a class="reference internal" href="#custom-colors">Custom colors</a>); a <code class="docutils literal notranslate"><span class="pre">.theme</span></code> file
+may then change them. Custom color categories that nobody registered (left by the previous theme file) are removed.</p>
 </section>
 <section id="the-theme-registry">
 <h2>The theme registry<a class="headerlink" href="#the-theme-registry" title="Link to this heading"></a></h2>
@@ -266,6 +273,26 @@ read the new values (<code class="docutils literal notranslate"><span class="pre
 <p>A theme that saves only some colors of a category (for example a <code class="docutils literal notranslate"><span class="pre">.theme</span></code> written before a color was registered)
 changes only those: the other colors of the category keep their values, so a listener can always read every name it
 registered.</p>
+<p>The registered values are used by every built-in theme. Colors made for dark windows are often unreadable on the light
+windows of <code class="docutils literal notranslate"><span class="pre">ThemeType::Light</span></code> (and a monochrome theme such as <code class="docutils literal notranslate"><span class="pre">RetroGreen</span></code> may want its own shades), so a built-in
+theme can get its own values for some colors of a category:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">Dialogs</span><span class="o">::</span><span class="n">ThemeEditor</span><span class="o">::</span><span class="n">RegisterCustomColors</span><span class="p">(</span><span class="s">"MyColors"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Keyword"</span><span class="p">,</span><span class="w"> </span><span class="n">CustomColor</span><span class="p">(</span><span class="n">ColorPair</span><span class="p">{</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Yellow</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Transparent</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                                                         </span><span class="p">{</span><span class="w"> </span><span class="s">"Comment"</span><span class="p">,</span><span class="w"> </span><span class="n">CustomColor</span><span class="p">(</span><span class="n">ColorPair</span><span class="p">{</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Silver</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Transparent</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                                           </span><span class="n">previewInterface</span><span class="p">);</span>
+<span class="n">Dialogs</span><span class="o">::</span><span class="n">ThemeEditor</span><span class="o">::</span><span class="n">RegisterCustomColorsForTheme</span><span class="p">(</span><span class="s">"MyColors"</span><span class="p">,</span><span class="w"> </span><span class="n">ThemeType</span><span class="o">::</span><span class="n">Light</span><span class="p">,</span>
+<span class="w">                                                   </span><span class="p">{</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"Keyword"</span><span class="p">,</span><span class="w"> </span><span class="n">CustomColor</span><span class="p">(</span><span class="n">ColorPair</span><span class="p">{</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">DarkBlue</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Transparent</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">},</span>
+<span class="w">                                                     </span><span class="p">{</span><span class="w"> </span><span class="s">"Comment"</span><span class="p">,</span><span class="w"> </span><span class="n">CustomColor</span><span class="p">(</span><span class="n">ColorPair</span><span class="p">{</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Gray</span><span class="p">,</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Transparent</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+</div>
+<p>Switching to <code class="docutils literal notranslate"><span class="pre">Light</span></code> then gives these values; every other built-in theme gives the registered ones. A <code class="docutils literal notranslate"><span class="pre">Light.theme</span></code>
+file (see <a class="reference internal" href="#the-theme-registry">The theme registry</a>) is still applied over them. The theme editor shows the values of the theme it starts
+from, so they can be edited and saved like any other color. A name must be registered before it gets a value for a
+theme. When the current theme is the one named (and was not edited), it is built again at once, the way a switch to it
+builds it, and the theme listeners are notified if a color changed. Register the categories at start-up, before the
+user can edit or keep a theme: a theme saved before a category is registered does not contain it.</p>
+<p>A category that nobody registered (for example a category of a <code class="docutils literal notranslate"><span class="pre">.theme</span></code> file loaded before the application registered
+it) is removed when another theme is applied, so an application that registers it later does not keep the colors of
+the previous theme.</p>
 </section>
 </section>
 

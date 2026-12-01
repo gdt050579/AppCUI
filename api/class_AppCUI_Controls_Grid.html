@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grid &mdash; AppCUI 1.259.0</title>
+  <title>Grid &mdash; AppCUI 1.260.0</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=b56a3a6a" />
@@ -14,7 +14,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=14ddb241"></script>
+      <script src="../_static/documentation_options.js?v=6a0ae27c"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -245,12 +245,20 @@
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N6AppCUI8Controls4Grid4SortEv">
 <span id="_CPPv3N6AppCUI8Controls4Grid4SortEv"></span><span id="_CPPv2N6AppCUI8Controls4Grid4SortEv"></span><span id="AppCUI::Controls::Grid::Sort"></span><span class="target" id="classAppCUI_1_1Controls_1_1Grid_1ad6e13851e8d0dc9ec9b606953e222303"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Sort</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N6AppCUI8Controls4Grid4SortEv" title="Link to this definition"></a><br /></dt>
-<dd></dd></dl>
+<dd><p>Sorts the rows (with <a class="reference internal" href="namespace_AppCUI_Controls.html#namespaceAppCUI_1_1Controls_1aa1a6ca1d99098d54f67f88976a49a14ca6b46ae48421828d9973deec5fa9aa0c3"><span class="std std-ref">GridFlags::Sort</span></a>) by the column sorted last - a click on a header sorts by that column - or by the first column if none was. </p>
+<p>Every cell of a row moves with it. The grid itself never sorts the rows it is given until a header is clicked or Sort is called. </p>
+</dd></dl>
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N6AppCUI8Controls4Grid6FilterEv">
 <span id="_CPPv3N6AppCUI8Controls4Grid6FilterEv"></span><span id="_CPPv2N6AppCUI8Controls4Grid6FilterEv"></span><span id="AppCUI::Controls::Grid::Filter"></span><span class="target" id="classAppCUI_1_1Controls_1_1Grid_1a29aaff2e39910a29ef791425d0e92b0e"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Filter</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N6AppCUI8Controls4Grid6FilterEv" title="Link to this definition"></a><br /></dt>
 <dd></dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4NK6AppCUI8Controls4Grid14GetCellContentE6uint326uint32">
+<span id="_CPPv3NK6AppCUI8Controls4Grid14GetCellContentE6uint326uint32"></span><span id="_CPPv2NK6AppCUI8Controls4Grid14GetCellContentE6uint326uint32"></span><span id="AppCUI::Controls::Grid::GetCellContent__uint32.uint32C"></span><span class="target" id="classAppCUI_1_1Controls_1_1Grid_1a016cbd116c504008fb243d5fd39c4d61"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">optional</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">GetCellContent</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="namespace_AppCUI.html#_CPPv4N6AppCUI6uint32E" title="AppCUI::uint32"><span class="n"><span class="pre">uint32</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">x</span></span>, <a class="reference internal" href="namespace_AppCUI.html#_CPPv4N6AppCUI6uint32E" title="AppCUI::uint32"><span class="n"><span class="pre">uint32</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">y</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK6AppCUI8Controls4Grid14GetCellContentE6uint326uint32" title="Link to this definition"></a><br /></dt>
+<dd><p>The text of the cell at column <code class="docutils literal notranslate"><span class="pre">x</span></code>, row <code class="docutils literal notranslate"><span class="pre">y</span></code> (as shown, after sorting / filtering); std::nullopt outside the grid. </p>
+</dd></dl>
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N6AppCUI8Controls4Grid22GetSelectedCellContentEv">
