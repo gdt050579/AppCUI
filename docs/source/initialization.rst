@@ -64,7 +64,7 @@ writes the section with its default values:
    CharacterSize = default   ; default, tiny, small, normal, large or huge
    Fixed = false             ; true = the terminal window can not be resized
    Theme = default           ; a built-in theme (Default, Dark, Light, HighContrast, Midnight, Ocean, Forest,
-                             ; RetroGreen) or the name of a theme from ThemeFolder / the settings (see Themes)
+                             ; RetroGreen, Amethyst) or the name of a theme from ThemeFolder / the settings (see Themes)
    ThemeFolder = Themes      ; folder (relative to the executable) with .theme files
    CharacterSet = auto       ; auto, unicode, ascii or linux (special characters used to draw lines and borders)
    Keyboard.Ctrl = Ctrl      ; keyboard profile: the modifier(s) produced by the physical Ctrl key
@@ -122,7 +122,8 @@ with:
 
    enum class ThemeType : uint32
    {
-       Default = 0, Dark = 1, Light = 2, HighContrast = 3, Midnight = 4, Ocean = 5, Forest = 6, RetroGreen = 7
+       Default = 0, Dark = 1, Light = 2, HighContrast = 3, Midnight = 4, Ocean = 5, Forest = 6, RetroGreen = 7,
+       Amethyst = 8
    };
 
    enum class SpecialCharacterSetType : uint32 { Auto = 0, Unicode = 1, LinuxTerminal = 2, Ascii = 3 };

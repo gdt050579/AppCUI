@@ -1,0 +1,8 @@
+set(PROJECT_NAME stringtests)
+# Utils::String set / add functions (no terminal needed)
+include_directories(../../AppCUI/include)
+add_executable(${PROJECT_NAME} StringTests.cpp)
+add_dependencies(${PROJECT_NAME} AppCUI)
+target_link_libraries(${PROJECT_NAME} PRIVATE AppCUI)
+set_target_properties(${PROJECT_NAME} PROPERTIES FOLDER "Tests")
+add_test(NAME Strings COMMAND ${PROJECT_NAME} WORKING_DIRECTORY $<TARGET_FILE_DIR:${PROJECT_NAME}>)

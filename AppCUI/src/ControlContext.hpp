@@ -1007,6 +1007,11 @@ class GridControlContext : public ControlContext
 
     std::vector<bool> columnsSort;
     std::vector<std::u16string> columnsFilter;
+    // the column the rows were sorted by last (a click on its header, Grid::Sort); none until the first sort
+    std::optional<uint32> sortedColumn;
+    // the number each row had when the cells were created (shown by the index column): it moves with its row when the
+    // rows are sorted or filtered, so a row can still be matched with the line it came from
+    std::vector<uint32> rowIds;
 
   public:
     void DrawCellBackground(Graphics::Renderer& renderer, GridCellStatus cellType, uint32 i, uint32 j);
@@ -1039,7 +1044,11 @@ class GridControlContext : public ControlContext
     void SetDefaultHeaderValues();
     void ReserveMap();
     void ToggleSorting(int x, int y);
+    // sorts the rows by the content of column `index` (ascending or descending: columnsSort[index]); every column
+    // follows, so a row keeps its cells
     void SortColumn(int index);
+    // sorts the rows again by sortedColumn (after the cells changed); nothing if the rows were never sorted
+    void SortRowsAgain();
     void FilterColumn(int columnIndex);
     void FindDuplicates();
     uint32 GetHeaderHeight() const;

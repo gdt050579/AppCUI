@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <numeric>
 #include "ControlContext.hpp"
 
 #ifdef MessageBox
@@ -60,7 +61,7 @@ Grid::Grid(string_view layout, uint32 columnsNo, uint32 rowsNo, GridFlags flags)
     context->SetDefaultHeaderValues();
     context->ReserveMap();
 
-    Sort();
+    // no sort here: the rows keep the order they are given in until a header is clicked or Sort() is called
     Filter();
 }
 
@@ -521,6 +522,7 @@ void Controls::Grid::SetGridDimensions(const Graphics::Size& dimensions)
 
     context->columnsSort.insert(context->columnsSort.end(), context->columnsNo, true);
     context->ReserveMap();
+    context->sortedColumn.reset(); // new cells: not sorted by any column yet
 
     context->columnsFilter.clear();
     context->columnsFilter.reserve(context->columnsNo);
@@ -569,7 +571,7 @@ bool Grid::UpdateCell(uint32 index, ConstString content, TextAlignament textAlig
     {
         if (sort)
         {
-            context->SortColumn(index % context->rowsNo);
+            context->SortColumn(cellColumn); // the rows, by the column of the cell
         }
     }
 
@@ -583,7 +585,15 @@ bool Grid::UpdateCell(uint32 index, ConstString content, TextAlignament textAlig
 
 bool Grid::UpdateCell(uint32 x, uint32 y, ConstString content, Graphics::TextAlignament textAlignment, bool sort)
 {
-    const auto context   = reinterpret_cast<GridControlContext*>(Context);
+    const auto context = reinterpret_cast<GridControlContext*>(Context);
+    // outside the grid: x >= columnsNo would otherwise land in the next row (a CSV row with more fields than columns)
+    CHECK((x < context->columnsNo) && (y < context->rowsNo),
+          false,
+          "Cell (%u, %u) outside a %u x %u grid",
+          x,
+          y,
+          context->columnsNo,
+          context->rowsNo);
     const auto cellIndex = context->columnsNo * y + x;
     CHECK(UpdateCell(cellIndex, content, textAlignment), false, "");
 
@@ -626,10 +636,7 @@ bool Grid::UpdateHeaderValues(const std::vector<ConstString>& headerValues, Text
 
     if ((context->flags & GridFlags::Sort) != GridFlags::None)
     {
-        for (auto i = 0U; i < context->columnsNo; i++)
-        {
-            context->SortColumn(i);
-        }
+        context->SortRowsAgain(); // the order the user chose (if any) stays
     }
 
     if ((context->flags & GridFlags::DisableDuplicates) == GridFlags::None)
@@ -730,12 +737,11 @@ void Controls::Grid::ToggleVerticalLines()
 void Controls::Grid::Sort()
 {
     auto context = reinterpret_cast<GridControlContext*>(Context);
-    if ((context->flags & GridFlags::Sort) != GridFlags::None)
+    if (((context->flags & GridFlags::Sort) != GridFlags::None) && (context->columnsNo > 0))
     {
-        for (auto i = 0U; i < context->columnsNo; i++)
-        {
-            context->SortColumn(i);
-        }
+        // whole rows, by the column sorted last (the first column if none was): sorting every column on its own
+        // separated the cells of a row
+        context->SortColumn(static_cast<int>(context->sortedColumn.value_or(0)));
     }
 
     if ((context->flags & GridFlags::DisableDuplicates) == GridFlags::None)
@@ -801,6 +807,14 @@ std::optional<std::pair<std::string, std::vector<std::string>>> Grid::GetSelecte
     }
 
     return std::make_pair(columnName, contents);
+}
+
+std::optional<std::string> Grid::GetCellContent(uint32 x, uint32 y) const
+{
+    const auto context = reinterpret_cast<const GridControlContext*>(Context);
+    if ((x >= context->cells->size()) || (y >= (*context->cells)[x].size()))
+        return std::nullopt;
+    return TruncateToNarrow((*context->cells)[x][y].content);
 }
 
 std::optional<std::string> Grid::GetSelectedCellContent()
@@ -869,6 +883,14 @@ void GridControlContext::FilterColumn(int columnIndex)
 
     *cells = newCells;
     rowsNo = static_cast<uint32>(filteredRows.size());
+    if (rowIds.size() >= filteredRows.size())
+    {
+        std::vector<uint32> filteredIds;
+        filteredIds.reserve(filteredRows.size());
+        for (const auto row : filteredRows)
+            filteredIds.push_back(row < rowIds.size() ? rowIds[row] : row);
+        rowIds = std::move(filteredIds); // the rows that are left keep their numbers
+    }
 }
 
 void GridControlContext::DrawBoxes(Renderer& renderer)
@@ -1418,7 +1440,9 @@ bool GridControlContext::DrawHeader(Graphics::Renderer& renderer)
         {
             continue;
         }
-        if ((flags & GridFlags::Sort) != GridFlags::None)
+        // the arrow marks the column the rows are sorted by (none before the first sort)
+        if (((flags & GridFlags::Sort) != GridFlags::None) && sortedColumn.has_value() &&
+            (sortedColumn.value() == static_cast<uint32>(i - 1)))
         {
             const int endX = wtp.X + cWidth - 1;
             renderer.WriteSpecialCharacter(
@@ -1488,8 +1512,8 @@ bool GridControlContext::DrawIndexesColumn(Graphics::Renderer& renderer)
         wtp.Width = cWidth - 1; // 1 -> line
         wtp.Align = TextAlignament::Center;
 
-        LocalString<10> ls;
-        renderer.WriteText(ls.Format("%u", i), wtp);
+        LocalString<16> ls;
+        renderer.WriteText(ls.Format("%u", i < rowIds.size() ? rowIds[i] : i), wtp); // the row's own number
     }
 
     return true;
@@ -2001,10 +2025,7 @@ bool GridControlContext::PasteContentToSelectedCells()
 
     if ((flags & GridFlags::Sort) != GridFlags::None)
     {
-        for (auto i = 0U; i < columnsNo; i++)
-        {
-            SortColumn(i);
-        }
+        SortRowsAgain(); // the pasted values take their place in the order the user chose (if any)
     }
 
     return true;
@@ -2038,12 +2059,15 @@ void GridControlContext::ReserveMap()
             cellData = { Graphics::TextAlignament::Left, u"" };
         }
     }
+    rowIds.resize(rowsNo);
+    std::iota(rowIds.begin(), rowIds.end(), 0U);
 }
 
 void GridControlContext::ToggleSorting(int x, int y)
 {
+    // headers[0] is the index column (drawn left of offsetX); data column i is under headers[i + 1]
     auto it = headers.begin();
-    for (auto i = 0U; i <= columnsNo && it != headers.end(); i++)
+    for (auto i = 0U; i < columnsNo && i < columnsSort.size() && it != headers.end(); i++)
     {
         const int xHeader    = offsetX + i * cWidth + 1; // 1 -> line
         const int yHeader    = START_DRAW_REL(offsetY, deltaY, cHeight);
@@ -2051,7 +2075,11 @@ void GridControlContext::ToggleSorting(int x, int y)
 
         if (xHeader <= x && x <= endXHeader && y <= yHeader)
         {
-            columnsSort[i] = !columnsSort[i];
+            // a new column sorts ascending; a second click on the same column reverses the order
+            if (sortedColumn.has_value() && (sortedColumn.value() == i))
+                columnsSort[i] = !columnsSort[i];
+            else
+                columnsSort[i] = true;
             SortColumn(i);
             break;
         }
@@ -2062,25 +2090,77 @@ void GridControlContext::ToggleSorting(int x, int y)
 
 void GridControlContext::SortColumn(int colIndex)
 {
-    if (cells->empty())
+    if (cells->empty() || (colIndex < 0) || (static_cast<size_t>(colIndex) >= cells->size()) ||
+        (static_cast<size_t>(colIndex) >= columnsSort.size()))
     {
         return;
     }
 
-    auto incSort = [](const GridCellData& a, const GridCellData& b) -> bool
-    { return a.content.compare(b.content) < 0; };
-    auto decSort = [](const GridCellData& a, const GridCellData& b) -> bool
-    { return a.content.compare(b.content) > 0; };
+    // the order of the rows, by the content of this column (stable: equal values keep their order)
+    const auto& key      = (*cells)[colIndex];
+    const bool ascending = columnsSort[colIndex];
+    std::vector<uint32> order(key.size());
+    std::iota(order.begin(), order.end(), 0U);
+    std::stable_sort(
+          order.begin(),
+          order.end(),
+          [&key, ascending](uint32 a, uint32 b)
+          {
+              const auto result = key[a].content.compare(key[b].content);
+              return ascending ? (result < 0) : (result > 0);
+          });
 
-    auto column = &(*cells)[colIndex];
-    if (columnsSort[colIndex])
+    // every column follows: a row keeps its cells (sorting each column on its own mixed the rows). All columns have
+    // one cell per row; if not, nothing moves (a partial move would mix the rows again)
+    for (const auto& column : *cells)
     {
-        std::sort(column->begin(), column->end(), incSort);
+        if (column.size() != order.size())
+        {
+            LOG_ERROR("Grid column with %zu cells instead of %zu: not sorted", column.size(), order.size());
+            return;
+        }
     }
-    else
+    for (auto& column : *cells)
     {
-        std::sort(column->begin(), column->end(), decSort);
+        std::vector<GridCellData> sorted;
+        sorted.reserve(order.size());
+        for (const auto row : order)
+            sorted.push_back(std::move(column[row]));
+        column = std::move(sorted);
     }
+    if (rowIds.size() == order.size())
+    {
+        std::vector<uint32> sortedIds;
+        sortedIds.reserve(order.size());
+        for (const auto row : order)
+            sortedIds.push_back(rowIds[row]);
+        rowIds = std::move(sortedIds);
+    }
+
+    // the selected / anchor / hovered cells follow their row (an index is column + row * columnsNo)
+    std::vector<uint32> newRowOf(order.size());
+    for (uint32 newRow = 0; newRow < order.size(); newRow++)
+        newRowOf[order[newRow]] = newRow;
+    const auto remap = [this, &newRowOf](uint32 cellIndex) -> uint32
+    {
+        if ((cellIndex == InvalidCellIndex) || (columnsNo == 0))
+            return cellIndex;
+        const auto row = cellIndex / columnsNo;
+        if (row >= newRowOf.size())
+            return cellIndex;
+        return newRowOf[row] * columnsNo + cellIndex % columnsNo;
+    };
+    anchorCellIndex  = remap(anchorCellIndex);
+    hoveredCellIndex = remap(hoveredCellIndex);
+    for (auto& index : selectedCellsIndexes)
+        index = remap(index);
+    sortedColumn = static_cast<uint32>(colIndex);
+}
+
+void GridControlContext::SortRowsAgain()
+{
+    if (sortedColumn.has_value())
+        SortColumn(static_cast<int>(sortedColumn.value()));
 }
 
 void GridControlContext::FindDuplicates()

@@ -306,7 +306,9 @@ namespace Internal
                    Application::ThemeType base,
                    ApplicationImpl* app,
                    std::string& resolvedName);
-        // custom color categories registered with ThemeEditor::RegisterCustomColors -> their registered values
+        // Custom colors for the built-in theme config.Theme: the registered categories get their registered values (the
+        // values for that theme first, see ThemeEditor::RegisterCustomColorsForTheme); the categories nobody
+        // registered (left by the previous theme file) are removed.
         void ResetCustomColors(Application::Config& config, ApplicationImpl* app);
         // a theme stored in a settings section, in the format of a .theme file flattened to "<Section>.<Key>" keys
         bool SaveToSettingsSection(Application::Config& config, Utils::IniObject& settings, string_view name);
@@ -336,6 +338,9 @@ namespace Internal
         std::set<Dialogs::OnThemeChangedInterface*> themeChangedListeners;
         // values given to ThemeEditor::RegisterCustomColors (restored on every theme switch)
         std::map<std::string, Application::Config::CustomColorNameStorage> customColorDefaults;
+        // values given to ThemeEditor::RegisterCustomColorsForTheme: category -> built-in theme -> colors
+        std::map<std::string, std::map<Application::ThemeType, Application::Config::CustomColorNameStorage>>
+              customColorThemeDefaults;
         std::string currentThemeName; // see Application::GetCurrentThemeName
         bool usesSettingsFile;        // InitializationFlags::LoadSettingsFile
 

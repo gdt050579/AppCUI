@@ -31,9 +31,9 @@ static int failures = 0;
 
 constexpr ThemeType ALL_BUILT_IN_THEMES[] = { ThemeType::Default,  ThemeType::Dark,   ThemeType::Light,
                                               ThemeType::HighContrast, ThemeType::Midnight, ThemeType::Ocean,
-                                              ThemeType::Forest,   ThemeType::RetroGreen };
+                                              ThemeType::Forest,   ThemeType::RetroGreen, ThemeType::Amethyst };
 constexpr ThemeType NEW_THEMES[]          = { ThemeType::HighContrast, ThemeType::Midnight, ThemeType::Ocean,
-                                              ThemeType::Forest, ThemeType::RetroGreen };
+                                              ThemeType::Forest, ThemeType::RetroGreen, ThemeType::Amethyst };
 
 static bool operator==(ColorPair a, ColorPair b)
 {
@@ -71,6 +71,7 @@ static void RegistryNames()
     }
     CHECK_TRUE(GetThemeName(ThemeType::HighContrast) == "HighContrast");
     CHECK_TRUE(GetThemeDisplayName(ThemeType::RetroGreen) == "Retro Green");
+    CHECK_TRUE(GetThemeType("amethyst") == ThemeType::Amethyst);
     CHECK_TRUE(GetThemeName(static_cast<ThemeType>(1000)).empty());
 
     // case-insensitive, separators ignored
@@ -413,6 +414,93 @@ static void CustomColorsFollowThemeSwitches()
     Shutdown();
 }
 
+static ColorPair CustomPair(std::string_view category, std::string_view name)
+{
+    auto& categories = GetAppConfig()->CustomColors;
+    auto it          = categories.find(std::string(category));
+    if (it == categories.end())
+        return NoColorPair;
+    auto color = it->second.data.find(std::string(name));
+    if (color == it->second.data.end())
+        return NoColorPair;
+    auto pair = color->second.TryGetColorPair();
+    return pair ? *pair : NoColorPair;
+}
+
+static void CustomColorsPerBuiltInTheme()
+{
+    CHECK_TRUE(InitTests());
+    const ColorPair text      = { Color::Silver, Color::Transparent };
+    const ColorPair lightText = { Color::Black, Color::Transparent };
+    const ColorPair mark      = { Color::Black, Color::Olive };
+    Config::CustomColorNameStorage colors;
+    colors["Text"] = CustomColor(text);
+    colors["Mark"] = CustomColor(mark);
+    CHECK_TRUE(Dialogs::ThemeEditor::RegisterCustomColors("UnitTestPerTheme", colors, nullptr));
+    Config::CustomColorNameStorage light;
+    light["Text"] = CustomColor(lightText);
+    CHECK_TRUE(Dialogs::ThemeEditor::RegisterCustomColorsForTheme("UnitTestPerTheme", ThemeType::Light, light));
+    // invalid: unknown category, unknown color name
+    CHECK_TRUE(!Dialogs::ThemeEditor::RegisterCustomColorsForTheme("UnitTestMissing", ThemeType::Light, light));
+    Config::CustomColorNameStorage unknown;
+    unknown["Other"] = CustomColor(lightText);
+    CHECK_TRUE(!Dialogs::ThemeEditor::RegisterCustomColorsForTheme("UnitTestPerTheme", ThemeType::Light, unknown));
+
+    // the values for Light on Light, the registered ones (for every color) elsewhere
+    SetTheme(ThemeType::Light);
+    CHECK_TRUE(CustomPair("UnitTestPerTheme", "Text") == lightText);
+    CHECK_TRUE(CustomPair("UnitTestPerTheme", "Mark") == mark);
+    SetTheme(ThemeType::Dark);
+    CHECK_TRUE(CustomPair("UnitTestPerTheme", "Text") == text);
+    CHECK_TRUE(SetTheme("light")); // by name too
+    CHECK_TRUE(CustomPair("UnitTestPerTheme", "Text") == lightText);
+
+    // registered while the theme is already Light (with a Light.theme overlay loaded before the registration, as at
+    // start-up): Light is built again at once - the values for Light, then the file over them
+    CHECK_TRUE(WriteThemeFile(
+          "Light",
+          "[CustomColors.UnitTestLateLight]\nFieldNames = [B]\nFieldTypes = [ColorPair]\nB = Red,Black\n"));
+    SetTheme(ThemeType::Dark);
+    SetTheme(ThemeType::Light);
+    CHECK_TRUE((CustomPair("UnitTestLateLight", "B") == ColorPair{ Color::Red, Color::Black })); // from the file
+    Config::CustomColorNameStorage late;
+    late["A"] = CustomColor(text);
+    late["B"] = CustomColor(text);
+    CHECK_TRUE(Dialogs::ThemeEditor::RegisterCustomColors("UnitTestLateLight", late, nullptr));
+    CHECK_TRUE(CustomPair("UnitTestLateLight", "A") == text);
+    Config::CustomColorNameStorage lateLight;
+    lateLight["A"] = CustomColor(lightText);
+    lateLight["B"] = CustomColor(lightText);
+    CHECK_TRUE(Dialogs::ThemeEditor::RegisterCustomColorsForTheme("UnitTestLateLight", ThemeType::Light, lateLight));
+    CHECK_TRUE(CustomPair("UnitTestLateLight", "A") == lightText);
+    CHECK_TRUE((CustomPair("UnitTestLateLight", "B") == ColorPair{ Color::Red, Color::Black })); // the file wins
+    CHECK_TRUE(CustomPair("UnitTestPerTheme", "Text") == lightText);
+    {
+        std::error_code removeError;
+        std::filesystem::remove(ThemesFolder() / "Light.theme", removeError);
+    }
+
+    // a category nobody registered (from a theme file) does not survive a switch to a built-in theme: an application
+    // that registers it afterwards gets its own values, not those of the previous theme
+    CHECK_TRUE(WriteThemeFile(
+          "UnitTestLeak",
+          "[CustomColors.UnitTestUnregistered]\nFieldNames = [First]\nFieldTypes = [ColorPair]\nFirst = Red,Black\n"));
+    CHECK_TRUE(SetTheme("UnitTestLeak"));
+    CHECK_TRUE((CustomPair("UnitTestUnregistered", "First") == ColorPair{ Color::Red, Color::Black }));
+    SetTheme(ThemeType::Forest);
+    CHECK_TRUE(GetAppConfig()->CustomColors.count("UnitTestUnregistered") == 0);
+    Config::CustomColorNameStorage first;
+    first["First"] = CustomColor(ColorPair{ Color::White, Color::Black });
+    CHECK_TRUE(Dialogs::ThemeEditor::RegisterCustomColors("UnitTestUnregistered", first, nullptr));
+    CHECK_TRUE((CustomPair("UnitTestUnregistered", "First") == ColorPair{ Color::White, Color::Black }));
+    // ... while the theme file still gives its value back when it is chosen again
+    CHECK_TRUE(SetTheme("UnitTestLeak"));
+    CHECK_TRUE((CustomPair("UnitTestUnregistered", "First") == ColorPair{ Color::Red, Color::Black }));
+    std::error_code ec;
+    std::filesystem::remove(ThemesFolder() / "UnitTestLeak.theme", ec);
+    Shutdown();
+}
+
 // ------------------------------------------------------------------------------------------- SaveThemeToSettings ----
 static void SaveThemeToSettingsWritesTheIni()
 {
@@ -603,6 +691,7 @@ int main()
     UnknownNamesAndFallbacks();
     BuiltInThemeFileOverlay();
     CustomColorsFollowThemeSwitches();
+    CustomColorsPerBuiltInTheme();
     ResetRemovesThemeSections();
     SaveThemeToSettingsWritesTheIni();
     ThemePickerPreviewAndCancel();

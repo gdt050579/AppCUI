@@ -2557,6 +2557,51 @@ bool ThemeEditor::RegisterCustomColors(
     return true;
 }
 
+bool ThemeEditor::RegisterCustomColorsForTheme(
+      std::string_view category_name, Application::ThemeType theme, Application::Config::CustomColorNameStorage colors)
+{
+    auto app = Application::GetApplication();
+    CHECK(app, false, "Application has not been initialized !");
+    CHECK(app->Inited, false, "Application has not been correctly initialized !");
+    const auto themeName = Application::GetThemeName(theme);
+    CHECK(!themeName.empty(), false, "Invalid built-in theme (%u)", static_cast<uint32>(theme));
+    const std::string category(category_name);
+    const auto registered = app->customColorDefaults.find(category);
+    CHECK(registered != app->customColorDefaults.end(),
+          false,
+          "Category '%s' must be registered (RegisterCustomColors) first",
+          category.c_str());
+    for (const auto& [colorName, color] : colors)
+    {
+        CHECK(registered->second.contains(colorName),
+              false,
+              "Color '%s' is not registered in category '%s'",
+              colorName.c_str(),
+              category.c_str());
+    }
+
+    auto& forTheme = app->customColorThemeDefaults[category][theme];
+    for (auto& [colorName, color] : colors)
+        forTheme[colorName] = std::move(color);
+
+    // the current theme is this built-in theme (not edited): it is built again the way a switch to it builds it - the
+    // registered values, the values for this theme, then a <Name>.theme file over them (the file wins, also when it was
+    // loaded at start-up before the application registered its colors)
+    if ((app->config.Theme == theme) && (app->currentThemeName == themeName))
+    {
+        Application::Config rebuilt = app->config;
+        std::string name;
+        if (Internal::Themes::Apply(rebuilt, themeName, theme, app, name) &&
+            !Internal::Themes::SameColors(rebuilt, app->config))
+        {
+            app->config = std::move(rebuilt);
+            app->RepaintStatus |= REPAINT_STATUS_ALL;
+            app->TriggerThemeChange(); // the listeners read the new values
+        }
+    }
+    return true;
+}
+
 void ThemeEditor::RemovePreviewDrawListener(OnThemePreviewWindowDrawInterface* previewInterface)
 {
     auto app = Application::GetApplication();
