@@ -31,9 +31,9 @@ static int failures = 0;
 
 constexpr ThemeType ALL_BUILT_IN_THEMES[] = { ThemeType::Default,  ThemeType::Dark,   ThemeType::Light,
                                               ThemeType::HighContrast, ThemeType::Midnight, ThemeType::Ocean,
-                                              ThemeType::Forest,   ThemeType::RetroGreen };
+                                              ThemeType::Forest,   ThemeType::RetroGreen, ThemeType::Amethyst };
 constexpr ThemeType NEW_THEMES[]          = { ThemeType::HighContrast, ThemeType::Midnight, ThemeType::Ocean,
-                                              ThemeType::Forest, ThemeType::RetroGreen };
+                                              ThemeType::Forest, ThemeType::RetroGreen, ThemeType::Amethyst };
 
 static bool operator==(ColorPair a, ColorPair b)
 {
@@ -71,6 +71,7 @@ static void RegistryNames()
     }
     CHECK_TRUE(GetThemeName(ThemeType::HighContrast) == "HighContrast");
     CHECK_TRUE(GetThemeDisplayName(ThemeType::RetroGreen) == "Retro Green");
+    CHECK_TRUE(GetThemeType("amethyst") == ThemeType::Amethyst);
     CHECK_TRUE(GetThemeName(static_cast<ThemeType>(1000)).empty());
 
     // case-insensitive, separators ignored

@@ -33,9 +33,10 @@ namespace
         { ThemeType::Ocean, "Ocean", "Ocean" },
         { ThemeType::Forest, "Forest", "Forest" },
         { ThemeType::RetroGreen, "RetroGreen", "Retro Green" },
+        { ThemeType::Amethyst, "Amethyst", "Amethyst" },
     };
     constexpr uint32 BUILT_IN_THEMES_COUNT = sizeof(BUILT_IN_THEMES) / sizeof(BUILT_IN_THEMES[0]);
-    static_assert(BUILT_IN_THEMES_COUNT == static_cast<uint32>(ThemeType::RetroGreen) + 1, "Update BUILT_IN_THEMES");
+    static_assert(BUILT_IN_THEMES_COUNT == static_cast<uint32>(ThemeType::Amethyst) + 1, "Update BUILT_IN_THEMES");
 
     inline char LowerCase(char ch)
     {

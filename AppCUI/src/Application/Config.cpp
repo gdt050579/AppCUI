@@ -853,6 +853,40 @@ constexpr PaletteTheme RETRO_GREEN_THEME = {
     .ProgressEmpty = { Color::Black, Color::DarkGreen }, .ProgressFull = { Color::Black, Color::Green },
 };
 
+// Dark purple, made for reading code for hours (disassembly): black windows keep the widest choice of readable text
+// colors; everything around them is purple - a purple desktop, purple menus, headers, buttons, frames and cursor - with
+// cyan and yellow for hover and selection. Purple roles use White text on Magenta / Pink (readable in the Campbell and
+// the xterm palettes).
+constexpr PaletteTheme AMETHYST_THEME = {
+    // warning / info windows black: the purple frames would vanish on a Magenta or DarkBlue background
+    .Back = Color::Black, .InactiveBack = Color::Black, .ErrorBack = Color::DarkRed, .WarningBack = Color::Black,
+    .InfoBack = Color::Black,
+    .Text = Color::Silver, .Focused = Color::White, .Inactive = Color::Gray, .Frame = Color::Magenta,
+    .Accent = Color::Pink, .Hover = Color::Aqua, .Error = Color::Red, .Warning = Color::Yellow,
+    .Emphasized1 = Color::Pink, .Emphasized2 = Color::Aqua, .Emphasized3 = Color::Yellow, .Checked = Color::Green,
+    .Unchecked = Color::Red, .Shadow = Color::Magenta,
+    .HotKey = { Color::Yellow, Color::Transparent }, .TextHovered = { Color::Aqua, Color::Transparent },
+    .Highlighted = { Color::White, Color::Magenta },
+    .Desktop = { Color::Pink, Color::Magenta },
+    // Magenta and Pink are close (1.3:1): a focused / current role next to a purple one also flips to black text
+    .Panel = { Color::White, Color::Magenta }, .PanelHotKey = { Color::Yellow, Color::Magenta },
+    .Focus = { Color::Black, Color::Pink }, .FocusHotKey = { Color::White, Color::Pink },
+    .Hot = { Color::Black, Color::Aqua }, .HotHotKey = { Color::Magenta, Color::Aqua },
+    .Selection = { Color::Black, Color::Yellow },
+    .InactiveControl = { Color::Gray, Color::Black },
+    .Menu = { Color::White, Color::Magenta }, .MenuHotKey = { Color::Yellow, Color::Magenta },
+    .MenuInactive = { Color::Black, Color::Magenta },
+    .ParentMenu = { Color::Silver, Color::Black }, .ParentMenuHotKey = { Color::Pink, Color::Black },
+    .ParentMenuInactive = { Color::Gray, Color::Black },
+    .Cursor = { Color::Black, Color::Pink }, .CursorInactive = { Color::Silver, Color::Magenta },
+    .CursorOverInactive = { Color::Gray, Color::White }, .CursorOverSelection = { Color::Black, Color::Aqua },
+    .SearchMarker = { Color::White, Color::DarkRed }, .SimilarText = { Color::Black, Color::Green },
+    .EditorBack = Color::Black,
+    .ScrollBar = { Color::Magenta, Color::Black }, .ScrollThumb = { Color::Pink, Color::Black },
+    .ToolTip = { Color::White, Color::Magenta },
+    .ProgressEmpty = { Color::Silver, Color::Magenta }, .ProgressFull = { Color::Black, Color::Aqua },
+};
+
 bool WriteKeyToString(Color col, std::string_view name, Utils::String& output)
 {
     CHECK(output.Add(name), false, "");
@@ -1165,6 +1199,9 @@ void Internal::Config::SetTheme(Application::Config& config, ThemeType theme)
         break;
     case ThemeType::RetroGreen:
         Config_SetPaletteTheme(config, RETRO_GREEN_THEME);
+        break;
+    case ThemeType::Amethyst:
+        Config_SetPaletteTheme(config, AMETHYST_THEME);
         break;
     default:
         Config_SetDefaultTheme(config);

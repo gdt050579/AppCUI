@@ -5689,6 +5689,7 @@ namespace Application
         Ocean        = 5, ///< teal / cyan
         Forest       = 6, ///< green / olive
         RetroGreen   = 7, ///< green on black (monochrome terminal)
+        Amethyst     = 8, ///< dark purple: black windows in purple surroundings, made for reading code for hours
     };
     /// Where a theme listed by Application::EnumerateThemes comes from.
     enum class ThemeSource : uint32

@@ -41,6 +41,11 @@ The built-in themes are defined in code: they need no file and work on every fro
    * - ``RetroGreen``
      - ``RetroGreen``
      - monochrome green terminal: green on black, highlights in inverse video
+   * - ``Amethyst``
+     - ``Amethyst``
+     - dark purple, made for reading code for hours: black windows (the widest choice of readable text colors) in
+       purple surroundings - purple desktop, menus, headers, buttons, frames and cursor - with cyan / yellow for hover
+       and selection
 
 New themes are only appended to ``ThemeType``, so the value of an existing theme never changes. The colors of the
 built-in themes were checked against the 16-color palettes of the frontends (the Windows console, SDL and the browser
