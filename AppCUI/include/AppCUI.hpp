@@ -5039,8 +5039,14 @@ namespace Controls
         void SetDefaultHeaderValues();
         void ToggleHorizontalLines();
         void ToggleVerticalLines();
+        /// Sorts the rows (with GridFlags::Sort) by the column sorted last - a click on a header sorts by that column -
+        /// or by the first column if none was. Every cell of a row moves with it. The grid itself never sorts the rows
+        /// it is given until a header is clicked or Sort is called.
         void Sort();
         void Filter();
+        /// The text of the cell at column `x`, row `y` (as shown, after sorting / filtering); std::nullopt outside the
+        /// grid.
+        std::optional<std::string> GetCellContent(uint32 x, uint32 y) const;
         std::optional<std::string> GetSelectedCellContent();
         std::optional<std::pair<std::string, std::vector<std::string>>> GetSelectedColumnContent();
 
